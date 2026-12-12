@@ -326,6 +326,17 @@
       opacity:1;
       transform:translateY(0);
     }
+
+    /* ---- Gizli Geçit ---- */
+    #secretPassage{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(10,10,14,.82);backdrop-filter:blur(6px);padding:20px}
+    #secretPassage.open{display:flex;animation:spFade .25s ease}
+    @keyframes spFade{from{opacity:0}to{opacity:1}}
+    #secretPassage .sp-box{width:100%;max-width:420px;background:var(--paper);color:var(--ink);border-radius:14px;padding:28px 24px;box-shadow:0 20px 60px rgba(0,0,0,.5);text-align:center;font-family:'Roboto',sans-serif}
+    #secretPassage h3{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:2px;margin:0 0 4px}
+    #secretPassage .sp-sub{color:var(--muted);font-size:.85rem;margin:0 0 20px}
+    #secretPassage .sp-link{display:block;padding:14px 16px;border-radius:10px;background:var(--accent-red);color:#fff;text-decoration:none;font-weight:700;letter-spacing:.5px;transition:transform .15s}
+    #secretPassage .sp-link:hover{transform:translateY(-2px)}
+    #secretPassage .sp-close{margin-top:16px;background:none;border:0;color:var(--muted);cursor:pointer;font-size:.85rem}
   </style>
 </head>
 <body>
@@ -408,6 +419,16 @@
     </div>
   </div>
 
+
+  <!-- Gizli Geçit: ↑ ↑ ↓ ↓ ← → ← → -->
+  <div id="secretPassage" role="dialog" aria-modal="true" aria-labelledby="spTitle">
+    <div class="sp-box">
+      <h3 id="spTitle" data-sp="title">Gizli Geçit</h3>
+      <p class="sp-sub" data-sp="sub">Bulduğun için tebrikler.</p>
+      <a class="sp-link" href="https://github.com/Muratti216/Single-Frame-Archive" target="_blank" rel="noopener noreferrer" data-sp="works">Çalışmalarım</a>
+      <button class="sp-close" id="spClose" data-sp="close">Kapat (Esc)</button>
+    </div>
+  </div>
   <!-- Back to top button -->
   <button id="backToTop" aria-label="Sayfanın üstüne git">↑</button>
 
@@ -645,6 +666,46 @@
       const activeFilterBtn = document.querySelector('.filter-btn.active');
       if (activeFilterBtn) activeFilterBtn.click();
     });
+  </script>
+
+  <script>
+    /* Gizli Geçit: yukarı, yukarı, aşağı, aşağı, sol, sağ, sol, sağ (mobilde aynı yönlerde kaydır) */
+    (function(){
+      const SEQ = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight'];
+      const T = {
+        tr:{title:'Gizli Geçit',sub:'Bulduğun için tebrikler.',works:'Çalışmalarım',close:'Kapat (Esc)'},
+        en:{title:'Secret Passage',sub:'Nice find.',works:'My Works',close:'Close (Esc)'}
+      };
+      const el = document.getElementById('secretPassage');
+      let pos = 0;
+      function label(){
+        let l='tr'; try{ l=localStorage.getItem('lang')||'tr'; }catch(e){}
+        const t=T[l]||T.tr;
+        el.querySelectorAll('[data-sp]').forEach(n=>n.textContent=t[n.dataset.sp]);
+      }
+      function open(){ label(); el.classList.add('open'); }
+      function close(){ el.classList.remove('open'); }
+      function feed(k){
+        if(k===SEQ[pos]){ pos++; if(pos===SEQ.length){ pos=0; open(); } }
+        else pos = (k===SEQ[0]) ? 1 : 0;
+      }
+      document.addEventListener('keydown', e=>{
+        if(e.key==='Escape') return close();
+        const tag=(e.target.tagName||'').toLowerCase();
+        if(tag==='input'||tag==='textarea'||e.target.isContentEditable) return;
+        feed(e.key);
+      });
+      document.getElementById('spClose').addEventListener('click', close);
+      el.addEventListener('click', e=>{ if(e.target===el) close(); });
+      /* Dokunmatik: kaydırma yönleri */
+      let sx=0, sy=0;
+      document.addEventListener('touchstart', e=>{ sx=e.touches[0].clientX; sy=e.touches[0].clientY; }, {passive:true});
+      document.addEventListener('touchend', e=>{
+        const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy;
+        if(Math.max(Math.abs(dx),Math.abs(dy))<60) return;
+        feed(Math.abs(dx)>Math.abs(dy) ? (dx>0?'ArrowRight':'ArrowLeft') : (dy>0?'ArrowDown':'ArrowUp'));
+      }, {passive:true});
+    })();
   </script>
 </body>
 </html>
